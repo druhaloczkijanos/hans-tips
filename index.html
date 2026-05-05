@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Hans Tips</title>
+<meta name="theme-color" content="#0e161f"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#111820;font-family:system-ui,sans-serif;color:#c8d8e8;min-height:100vh}
+#root{max-width:480px;margin:0 auto}
+.header{background:#0e161f;border-bottom:1px solid #2a3d52;padding:18px 16px;text-align:center}
+.logo{font-size:22px;font-weight:700;letter-spacing:3px;color:#c8d8e8}
+.logo-sub{font-size:11px;color:#7a9ab5;letter-spacing:4px;margin-top:3px}
+.datebar{background:#0e161f;border-bottom:1px solid #2a3d52;padding:12px 16px;text-align:center}
+.datebar-main{font-size:14px;font-weight:600;color:#c8d8e8}
+.datebar-sub{font-size:11px;color:#7a9ab5;margin-top:3px}
+.day-tabs{display:flex;background:#0e161f;border-bottom:1px solid #2a3d52}
+.day-tab{flex:1;padding:10px 4px;font-size:11px;text-align:center;cursor:pointer;color:#7a9ab5;background:transparent;border:none;border-bottom:2px solid transparent;line-height:1.4}
+.day-tab.active{color:#f0c040;border-bottom:2px solid #f0c040}
+.day-tab b{display:block}
+.day-tab span{font-size:10px;opacity:.7}
+.tabs{display:flex;background:#0e161f;border-bottom:1px solid #2a3d52}
+.tab{flex:1;padding:11px 4px;font-size:11px;text-align:center;cursor:pointer;color:#7a9ab5;background:transparent;border:none;border-bottom:2px solid transparent}
+.tab.active{color:#1db954;border-bottom:2px solid #1db954}
+.content{padding:16px}
+.card{background:#18232e;border:1px solid #2a3d52;border-radius:12px;padding:16px;margin-bottom:12px}
+.card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.league-badge{font-size:11px;color:#7a9ab5;background:#1e2d3d;border-radius:5px;padding:3px 8px}
+.kickoff{font-size:12px;color:#7a9ab5}
+.teams{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.team{display:flex;flex-direction:column;align-items:center;gap:5px;flex:1}
+.team-logo{width:32px;height:32px;object-fit:contain}
+.team-fb{width:32px;height:32px;border-radius:50%;background:#253545;border:1px solid #2a3d52;display:flex;align-items:center;justify-content:center;font-size:10px;color:#c8d8e8;font-weight:bold}
+.team-name{font-size:11px;color:#c8d8e8;text-align:center;line-height:1.3}
+.vs{font-size:11px;color:#7a9ab5;font-weight:bold}
+.tip-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.tip-badge{font-size:12px;background:#1a3a2a;color:#1db954;border:1px solid #2a5a3a;border-radius:6px;padding:4px 10px}
+.odds{font-size:14px;color:#f0c040;font-weight:bold}
+.bar-track{height:5px;background:#253545;border-radius:3px;overflow:hidden;margin-bottom:4px}
+.bar-fill{height:100%;border-radius:3px}
+.pct-row{display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px}
+.reason{color:#7a9ab5;font-size:12px;margin-top:8px;border-top:1px solid #2a3d52;padding-top:8px;line-height:1.6}
+.loading{text-align:center;padding:40px 20px;color:#7a9ab5;font-size:14px}
+.error{background:#1e1010;border:1px solid #5a2a2a;border-radius:10px;padding:16px;color:#e07070;font-size:13px;text-align:center;margin:16px 0}
+.btn{display:block;width:100%;padding:14px;border:none;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;margin-bottom:12px;text-align:center}
+.btn-green{background:#1a3a2a;color:#1db954;border:1px solid #2a5a3a}
+.btn-yellow{background:#1e2d3d;color:#f0c040;border:1px solid #3a4d5a}
+.btn-gray{background:#1e2d3d;color:#7a9ab5;border:1px solid #2a3d52}
+.info-box{background:#18232e;border:1px solid #2a3d52;border-radius:10px;padding:14px;font-size:12px;color:#7a9ab5;line-height:1.8;margin-bottom:12px}
+.info-box b{color:#c8d8e8}
+.footer{text-align:center;padding:16px;font-size:11px;color:#7a9ab5}
+.sec-title{font-size:13px;color:#7a9ab5;margin-bottom:14px;text-align:center}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const FOOTBALL_API_KEY="c7880509466449159ff10da8c8b5eb8f";
+const LEAGUE_IDS=[2021,2014,2002,2019,2015,2001];
+const LEAGUES={PL:"Premier League",PD:"La Liga",BL1:"Bundesliga",SA:"Serie A",FL1:"Ligue 1",CL:"Champions League"};
+const today=new Date();
+const fmtDate=d=>d.toISOString().split("T")[0];
+const fmtShort=d=>d.toLocaleDateString("hu-HU",{month:"numeric",day:"numeric"});
+const fmtWeekday=d=>d.toLocaleDateString("hu-HU",{weekday:"long"});
+const fmtFull=d=>d.toLocaleDateString("hu-HU",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+const kickoffHU=u=>new Date(u).toLocaleTimeString("hu-HU",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Budapest"});
+const initials=n=>n.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
+const barColor=p=>p>=85?"#1db954":p>=75?"#4caf7d":"#3a8c6e";
+
+let activeDay=0,activeTab="safe";
+let dayMatches={0:null,1:null,2:null};
+let dayResults={0:null,1:null,2:null};
+let loading={0:false,1:false,2:false};
+
+function getDay(o){return new Date(today.getTime()+(o+1)*86400000);}
+
+function renderLogo(crest,name){
+  const fb='<div class="team-fb">'+initials(name)+'</div>';
+  if(!crest)return fb;
+  return '<img class="team-logo" src="'+crest+'" onerror="this.style.display=\'none\';this.nextSibling.style.display=\'flex\'"><div class="team-fb" style="display:none">'+initials(name)+'</div>';
+}
+
+function renderCard(m){
+  const p=m.percent||75;
+  return '<div class="card">'
+    +'<div class="card-top"><span class="league-badge">'+m.league+'</span><span class="kickoff">🕐 '+m.kickoff+'</span></div>'
+    +'<div class="teams"><div class="team">'+renderLogo(m.homeCrest||"",m.home)+'<span class="team-name">'+m.home+'</span></div>'
+    +'<div class="vs">vs</div>'
+    +'<div class="team">'+renderLogo(m.awayCrest||"",m.away)+'<span class="team-name">'+m.away+'</span></div></div>'
+    +'<div class="tip-row"><span class="tip-badge">'+m.tip+'</span><span class="odds">odds '+m.odds+'</span></div>'
+    +'<div class="bar-track"><div class="bar-fill" style="width:'+p+'%;background:'+barColor(p)+'"></div></div>'
+    +'<div class="pct-row"><span style="color:#7a9ab5">Valószínűség</span><span style="color:'+barColor(p)+';font-weight:bold">'+p+'%</span></div>'
+    +'<div class="reason">🤖 '+m.reason+'</div>'
+    +'</div>';
+}
+
+function buildPrompt(offset){
+  const matches=dayMatches[offset];
+  if(!matches||matches.length===0)return "";
+  const list=matches.map((m,i)=>`${i+1}. ${m.home} vs ${m.away} (${m.league}, ${m.kickoff})`).join("\n");
+  return `Hans, kérlek elemezd ezeket a top ligás focimeccseket és adj Over 1.5 / Over 2.5 tippeket!
+
+${list}
+
+Válaszolj CSAK valid JSON formátumban, semmi más szöveg:
+{
+  "safe": [{"home":"...","away":"...","homeCrest":"...","awayCrest":"...","league":"...","kickoff":"...","tip":"Over 1.5","odds":"1.55","percent":85,"reason":"elemzés magyarul"}],
+  "strong": [...],
+  "hans": [...]
+}
+Minden kategóriában max 4 meccs. Az odds értékek: Over 1.5: 1.25-1.60, Over 2.5: 1.55-2.10. Minden reason legyen valódi elemzés magyarul!`;
+}
+
+function pasteResult(offset){
+  try{
+    const text=document.getElementById("paste-input-"+offset).value;
+    const clean=text.replace(/```json|```/g,"").trim();
+    const json=JSON.parse(clean);
+    // vissza tölti a crest adatokat
+    const matches=dayMatches[offset]||[];
+    ["safe","strong","hans"].forEach(key=>{
+      const arr=json[key]||[];
+      arr.forEach(m=>{
+        const orig=matches.find(x=>x.home===m.home&&x.away===m.away);
+        if(orig){m.homeCrest=orig.homeCrest||"";m.awayCrest=orig.awayCrest||"";}
+      });
+    });
+    dayResults[offset]=json;
+    render();
+  }catch(e){
+    alert("Hibás formátum! Kérlek csak a JSON-t másold be.");
+  }
+}
+
+function render(){
+  const tabDefs=[{key:"safe",icon:"🛡",label:"Biztonságos"},{key:"strong",icon:"🔥",label:"Erős"},{key:"hans",icon:"⭐",label:"Hans AI"}];
+  const matches=dayMatches[activeDay];
+  const results=dayResults[activeDay];
+  const isLoading=loading[activeDay];
+
+  const dayTabs=[0,1,2].map(i=>{
+    const d=getDay(i);
+    const wd=fmtWeekday(d);
+    const cap=wd.charAt(0).toUpperCase()+wd.slice(1);
+    return '<button class="day-tab'+(activeDay===i?' active':'')+'" onclick="switchDay('+i+')">'
+      +'<b>'+cap+'</b><span>'+fmtShort(d)+'</span></button>';
+  }).join("");
+
+  const menuTabs=tabDefs.map(t=>'<button class="tab'+(activeTab===t.key?' active':'')+'" onclick="setTab(\''+t.key+'\')">'+t.icon+' '+t.label+'</button>').join("");
+
+  let inner="";
+
+  if(isLoading){
+    inner='<div class="loading">⚡ Meccsek betöltése...</div>';
+  } else if(!matches){
+    inner='<div class="loading">⚡ Betöltés...</div>';
+  } else if(matches.length===0){
+    inner='<div class="error">Nincs top ligás meccs erre a napra.</div>';
+  } else if(!results){
+    // Nincs még elemzés – mutasd a Claude flow-t
+    const prompt=buildPrompt(activeDay);
+    inner='<div class="info-box">'
+      +'<b>🤖 Hogyan kérj AI elemzést:</b><br>'
+      +'1. Másold a meccslistát<br>'
+      +'2. Nyisd meg a Claude.ai-t<br>'
+      +'3. Illeszd be és küldd el<br>'
+      +'4. A választ másold vissza ide<br>'
+      +'</div>'
+      +'<button class="btn btn-green" onclick="copyPrompt('+activeDay+')">📋 Meccsek másolása ('+matches.length+' meccs)</button>'
+      +'<button class="btn btn-gray" onclick="window.open(\'https://claude.ai\',\'_blank\')">🤖 Claude.ai megnyitása</button>'
+      +'<div style="margin-bottom:8px;font-size:12px;color:#7a9ab5">Az elemzést másold be ide:</div>'
+      +'<textarea id="paste-input-'+activeDay+'" style="width:100%;height:120px;background:#18232e;border:1px solid #2a3d52;border-radius:8px;color:#c8d8e8;padding:10px;font-size:12px;resize:vertical" placeholder="Ide másold be a Claude válaszát (JSON)..."></textarea>'
+      +'<button class="btn btn-yellow" style="margin-top:8px" onclick="pasteResult('+activeDay+')">📥 Elemzés betöltése</button>';
+  } else {
+    // Van elemzés – mutasd a kártyákat
+    const menuData=results[activeTab]||[];
+    const title=tabDefs.find(t=>t.key===activeTab);
+    inner='<div class="sec-title">'+title.icon+' '+title.label+' · '+fmtShort(getDay(activeDay))+'</div>';
+    if(menuData.length===0){
+      inner+='<div class="error">Nincs elegendő meccs ebben a kategóriában.</div>';
+    } else {
+      inner+=menuData.map(renderCard).join("");
+    }
+    inner+='<button class="btn btn-gray" style="margin-top:8px" onclick="resetDay('+activeDay+')">🔄 Újraelemzés</button>';
+  }
+
+  document.getElementById("root").innerHTML=
+    '<div class="header"><div class="logo">⚡ Hans Tips</div><div class="logo-sub">AI · SPORTFOGADÁS</div></div>'
+    +'<div class="datebar"><div class="datebar-main">📅 '+fmtFull(getDay(activeDay))+'</div>'
+    +'<div class="datebar-sub">Összeállítva: '+fmtFull(today)+'</div></div>'
+    +'<div class="day-tabs">'+dayTabs+'</div>'
+    +'<div class="tabs">'+menuTabs+'</div>'
+    +'<div class="content">'+inner+'<div class="footer">Hans Tips · Csak szórakoztatási célra · Fogadj felelősen</div></div>';
+}
+
+function setTab(t){activeTab=t;render();}
+function switchDay(i){activeDay=i;render();if(!dayMatches[i]&&!loading[i])loadDay(i);}
+function resetDay(i){dayResults[i]=null;render();}
+
+function copyPrompt(offset){
+  const text=buildPrompt(offset);
+  navigator.clipboard.writeText(text).then(()=>{
+    alert("✅ Másolva! Most nyisd meg a Claude.ai-t és illeszd be.");
+  }).catch(()=>{
+    const ta=document.createElement("textarea");
+    ta.value=text;document.body.appendChild(ta);ta.select();
+    document.execCommand("copy");document.body.removeChild(ta);
+    alert("✅ Másolva!");
+  });
+}
+
+async function loadDay(offset){
+  loading[offset]=true;render();
+  try{
+    const d=getDay(offset);
+    const res=await fetch("https://api.football-data.org/v4/matches?dateFrom="+fmtDate(d)+"&dateTo="+fmtDate(d),{headers:{"X-Auth-Token":FOOTBALL_API_KEY}});
+    const data=await res.json();
+    const filtered=(data.matches||[]).filter(m=>LEAGUE_IDS.includes(m.competition.id)&&m.status==="TIMED");
+    dayMatches[offset]=filtered.map(m=>({
+      home:m.homeTeam.name,away:m.awayTeam.name,
+      homeCrest:m.homeTeam.crest||"",awayCrest:m.awayTeam.crest||"",
+      league:LEAGUES[m.competition.code]||m.competition.name,
+      kickoff:kickoffHU(m.utcDate)
+    }));
+  }catch(e){dayMatches[offset]=[];}
+  loading[offset]=false;render();
+}
+
+loadDay(0);loadDay(1);loadDay(2);
+</script>
+</body>
+</html>
